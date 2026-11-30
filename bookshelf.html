@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Bookshelf Viewer</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: "Georgia", serif;
+      }
+      #info-panel {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(255, 255, 255, 0.9);
+        padding: 15px;
+        border-radius: 8px;
+        max-width: 220px;
+        border: 1px solid #d4a76a;
+      }
+      h3 {
+        margin-top: 0;
+        color: #5c3a21;
+      }
+      #part-name {
+        font-style: italic;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="info-panel" class="hidden">
+      <h3>Bookshelf</h3>
+      <p id="part-name"></p>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script>
+      // Warm library scene
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xf9f3e9);
+      const camera = new THREE.PerspectiveCamera(
+        75,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        1000
+      );
+      camera.position.set(0, 1.5, 5);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.body.appendChild(renderer.domElement);
+
+      // Create bookshelf
+      const shelf = new THREE.Group();
+      const bookColors = [0x8b4513, 0x4682b4, 0x9932cc, 0xcd5c5c, 0x2e8b57];
+      const bookTitles = [
+        "The Three.js Guide",
+        "WebGL Masters",
+        "JavaScript Journeys",
+        "Code Poetry",
+        "Algorithms Unlocked",
+      ];
+
+      // Shelf structure
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(4, 0.2, 1),
+        new THREE.MeshStandardMaterial({ color: 0xd4a76a })
+      );
+      base.position.y = -1;
+      shelf.add(base);
+
+      // Books
+      for (let i = 0; i < 5; i++) {
+        const book = new THREE.Mesh(
+          new THREE.BoxGeometry(0.8, 0.02 + Math.random() * 0.1, 0.6),
+          new THREE.MeshStandardMaterial({ color: bookColors[i] })
+        );
+        book.position.set(-1.5 + i * 0.7, -0.8 + i * 0.4, Math.sin(i) * 0.3);
+        book.rotation.z = (Math.random() - 0.5) * 0.2;
+        book.userData = { name: bookTitles[i] };
+        shelf.add(book);
+      }
+      scene.add(shelf);
+
+      // Warm lighting
+      const ambient = new THREE.AmbientLight(0xfff4e6, 0.5);
+      scene.add(ambient);
+      const dirLight = new THREE.DirectionalLight(0xfff9f0, 0.8);
+      dirLight.position.set(1, 2, 3);
+      scene.add(dirLight);
+
+      // Controls
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.minDistance = 3;
+      controls.maxDistance = 8;
+
+      // Book interaction
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      window.addEventListener("click", (e) => {
+        mouse.set(
+          (e.clientX / window.innerWidth) * 2 - 1,
+          -(e.clientY / window.innerHeight) * 2 + 1
+        );
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(shelf.children.slice(1)); // Skip base
+        if (intersects.length > 0) {
+          const book = intersects[0].object;
+          document.getElementById("part-name").textContent = book.userData.name;
+          document.getElementById("info-panel").classList.remove("hidden");
+
+          // Gentle book lift animation
+          gsap.to(book.position, {
+            y: "+=0.2",
+            duration: 0.3,
+            yoyo: true,
+            repeat: 1,
+          });
+        }
+      });
+
+      // Animation
+      function animate() {
+        requestAnimationFrame(animate);
+
+        // Gentle floating effect for books
+        shelf.children.slice(1).forEach((book, i) => {
+          book.position.z = Math.sin(Date.now() * 0.001 + i) * 0.1;
+        });
+
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
+    </script>
+  </body>
+</html>

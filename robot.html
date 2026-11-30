@@ -169,7 +169,7 @@
         const eyeMovementRange = 0.15;
 
         eyes.forEach((eye, i) => {
-          const originalPos = eyeOriginalPositions[eye.id];
+          const originalPos = eye.userData.originalPos;
           if (originalPos) {
             eye.position.x = originalPos[0] + mouse.x * eyeMovementRange;
             eye.position.z = originalPos[2] + mouse.y * eyeMovementRange * 0.5;
